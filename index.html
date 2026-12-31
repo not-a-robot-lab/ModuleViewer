@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Module viewer</title>
+<style>
+:root{color-scheme:dark;--bg:#16130f;--ink:#efe7da;--mute:#a89c8a;--acc:#e7b04a}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Outfit",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{padding:12px 16px 6px;display:flex;align-items:baseline;gap:2px 12px;flex-wrap:wrap}h1{font-size:26px;line-height:1.05;margin:0;font-weight:600}header p{margin:0;color:var(--mute);font-size:14px}
+#stage{position:relative;flex:1;min-height:0;touch-action:none}#stage canvas{display:block;width:100%;height:100%}
+#load{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--mute)}#load p{margin:0;max-width:34em}
+#load input{position:absolute;opacity:0;pointer-events:none}#load label{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--acc);color:#1b1408;font-weight:600;cursor:pointer}#load input:focus-visible+label{outline:2px solid var(--ink);outline-offset:2px}
+#tag{position:absolute;left:16px;top:6px;margin:0;font-size:14px;color:var(--ink);pointer-events:none}
+#bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 14px;border-top:1px solid #2c261f}
+#views,#shows{display:contents}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #3a3229;background:#221d17;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1b1408;font-weight:600}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#sl{display:flex;align-items:center;gap:8px;flex:1 1 240px;color:var(--mute);font-size:14px}#asm{flex:1;accent-color:var(--acc);height:44px}
+#cr{flex:1 0 100%;margin:0;color:var(--mute);font-size:13px}#cr a{color:inherit}
+@media (max-width:600px){#bar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}#bar button,#sl{flex:0 0 auto}#sl{width:240px}#cr{flex:0 0 auto;align-self:center;padding-right:8px;white-space:nowrap}}
+[hidden]{display:none!important}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+</head><body>
+<header><h1 id="name">Module viewer</h1><p id="hint"></p></header>
+<div id="stage"><p id="tag" aria-live="polite"></p><div id="load"><p id="msg">Loading model…</p><input id="file" type="file" accept=".json,application/json" hidden><label id="pick" for="file" hidden>Open a 3d.json file</label></div></div>
+<div id="bar" hidden><span id="views"></span>
+<button id="tPanel" aria-pressed="true">Panel</button><button id="tNuts" aria-pressed="true">Nuts</button><button id="play" aria-pressed="false">Play assembly</button>
+<label id="sl"><span>Exploded</span><input id="asm" type="range" min="0" max="1000" value="1000" aria-label="Assembly"><span>Built</span></label>
+<p id="cr"></p></div>
+<script id="model" type="application/json"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+const OWNER='not-a-robot-lab',FILE='hardware/3d.json';                         // ?module=Sch opens this file from that repo of this owner
+const $=i=>document.getElementById(i),stage=$('stage');
+function show(D){
+if(D.format!==1)throw Error('this is not a model file of this viewer');
+document.title=D.name+' in 3D';$('name').textContent=D.name;$('hint').textContent='Drag to turn, pinch to zoom, two fingers to move, tap a part for its name';
+const T3=THREE,renderer=new T3.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputEncoding=T3.sRGBEncoding;renderer.toneMapping=T3.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;stage.appendChild(renderer.domElement);
+const scene=new T3.Scene();scene.background=new T3.Color(0x16130f);scene.environment=new T3.PMREMGenerator(renderer).fromScene(new T3.RoomEnvironment(),.04).texture;
+const cam=new T3.PerspectiveCamera(28,1,1,2000),ctl=new T3.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.minDistance=18;ctl.maxDistance=900;
+const key=new T3.DirectionalLight(0xfff1dd,1.3);key.position.set(120,200,260);scene.add(key);const k2=new T3.DirectionalLight(0xfff1dd,.6);k2.position.set(-200,120,60);scene.add(k2);const k3=new T3.DirectionalLight(0xfff1dd,.5);k3.position.set(60,120,-260);scene.add(k3);
+// millimetres: x to the right on the panel, y up, z forward; z = 0 is the back of the panel, its top left corner is the origin
+const [PW,PH]=D.panel.size,PT=D.panel.t,root=new T3.Group();root.position.set(-PW/2,PH/2,8);scene.add(root);
+const S=(c,o={})=>new T3.MeshStandardMaterial({color:new T3.Color(...c).convertSRGBToLinear(),roughness:.55,envMapIntensity:.4,side:T3.DoubleSide,...o}),metal={metalness:.85,roughness:.32,envMapIntensity:1};
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt()).buffer,EX=[],PICK=[];
+const add=(o,v,s)=>{root.add(o);EX.push([o,v,...s,o.position.clone()]);return o},rot=(g,r)=>g.quaternion.setFromRotationMatrix(new T3.Matrix4().set(r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,0,1));
+// parts
+const M={};for(const k in D.m)M[k]=D.m[k].map(([c,p,n])=>{const g=new T3.BufferGeometry(),q=new Int16Array(bytes(p)),f=new Float32Array(q.length);for(let i=0;i<q.length;i++)f[i]=q[i]/1000;g.setAttribute('position',new T3.BufferAttribute(f,3));g.setAttribute('normal',new T3.BufferAttribute(new Int8Array(bytes(n)),3,true));return [g,S(c.slice(0,3),c[3]?metal:{})]});
+for(const p of D.parts){const g=new T3.Group();for(const [a,b] of M[p.m])g.add(new T3.Mesh(a,b));rot(g,p.R);g.position.set(...p.o);g.userData.tag=p.r+(p.v&&p.v!==p.r?'  '+p.v:'');PICK.push(g);add(g,p.ex,p.s)}
+// board with its real outline and holes, and a picture of each side
+{const B=D.board,[W,H]=B.size,s=new T3.Shape(B.poly.map(p=>new T3.Vector2(...p)));
+ for(const [x,y,w,h] of B.holes){const p=new T3.Path(),r=Math.min(w,h)/2,d=Math.abs(h-w)/2,v=h>=w?0:Math.PI/2,c=(a,b,e)=>p.absarc(x-Math.sin(v)*a,y+Math.cos(v)*a,r,b+v,e+v,false);c(d,0,Math.PI);c(-d,Math.PI,2*Math.PI);p.closePath();s.holes.push(p)}
+ const g=new T3.Group();g.add(new T3.Mesh(new T3.ExtrudeGeometry(s,{depth:B.t-.08,bevelEnabled:false,curveSegments:12}).translate(0,0,.04-B.t),new T3.MeshStandardMaterial({color:0x3f5a2c,roughness:.7,envMapIntensity:.4})));
+ for(const [im,z] of [[B.imgF,0],[B.imgB,-B.t]]){const t=new T3.TextureLoader().load(im,()=>draw());t.encoding=T3.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.repeat.set(1/W,1/H);t.offset.set(0,1);
+  const m=new T3.Mesh(new T3.ShapeGeometry(s,12),new T3.MeshStandardMaterial({map:t,roughness:.5,envMapIntensity:.4,side:T3.DoubleSide}));m.position.z=z;g.add(m)}
+ rot(g,B.R);g.position.set(...B.o);root.add(g)}
+// 3 mm LEDs, sitting in the panel, with the flat side at the first leg
+if(D.leds.length){const red=new T3.MeshPhysicalMaterial({color:0xb00803,roughness:.25,transparent:true,opacity:.92,emissive:0x3a0000,envMapIntensity:.35,specularIntensity:.6}),leg=S([.8,.8,.8],metal);
+ const pr=[[0,-1],[1.9,-1],[1.9,0],[1.5,0],[1.5,2.8]];for(let i=1;i<=10;i++)pr.push([1.5*Math.cos(i*Math.PI/20),2.8+1.5*Math.sin(i*Math.PI/20)]);
+ const body=new T3.LatheGeometry(pr.map(p=>new T3.Vector2(Math.max(p[0],1e-4),p[1])),40).rotateX(Math.PI/2),P=body.attributes.position;for(let i=0;i<P.count;i++)if(P.getZ(i)<=.01&&P.getX(i)>1.6)P.setX(i,1.6);body.computeVertexNormals();
+ for(const l of D.leds){const g=new T3.Group(),b=new T3.Mesh(body,red);b.rotation.z=Math.atan2(l.legs[0][1],l.legs[0][0]);g.add(b);for(const [x,y] of l.legs){const m=new T3.Mesh(new T3.BoxGeometry(.5,.5,l.len-1),leg);m.position.set(x,y,-(l.len+1)/2);g.add(m)}g.position.set(...l.o);g.userData.tag=l.r+'  LED, 3 mm';PICK.push(g);add(g,l.ex,l.s)}}
+// panel: wood with the holes and letters of the laser file
+const panel=new T3.Group(),nuts=new T3.Group();
+{const s=new T3.Shape();s.moveTo(0,0);s.lineTo(PW,0);s.lineTo(PW,-PH);s.lineTo(0,-PH);s.closePath();for(const [x,y,r] of D.panel.cut){const h=new T3.Path();h.absarc(x,-y,r,0,Math.PI*2,true);s.holes.push(h)}
+ const c=document.createElement('canvas'),k=Math.min(28,2000/PW);c.width=PW*k;c.height=PH*k;const x=c.getContext('2d');x.fillStyle='#dcb27c';x.fillRect(0,0,c.width,c.height);let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+ for(let i=0;i<PW*6;i++){const a=rnd()*c.width,w=2+rnd()*7;x.globalAlpha=.05+rnd()*.13;x.fillStyle=rnd()<.55?'#a87a45':'#f6dcb4';x.beginPath();x.moveTo(a,0);for(let y=0;y<=c.height+120;y+=120)x.lineTo(a+Math.sin(y/500+i)*9,y);for(let y=c.height+120;y>=0;y-=120)x.lineTo(a+w+Math.sin(y/500+i)*9,y);x.fill()}
+ x.globalAlpha=1;x.scale(k,k);x.fillStyle=x.strokeStyle='#3a2110';x.lineCap=x.lineJoin='round';for(const d of D.panel.eng)if(typeof d==='string')x.fill(new Path2D(d));else{x.lineWidth=d[1];x.stroke(new Path2D(d[0]))}
+ const t=new T3.CanvasTexture(c);t.encoding=T3.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.repeat.set(1/PW,1/PH);t.offset.set(0,1);
+ const side=new T3.MeshStandardMaterial({color:0x6b4a2b,roughness:.9,side:T3.DoubleSide}),face=new T3.Mesh(new T3.ShapeGeometry(s,40),new T3.MeshStandardMaterial({map:t,roughness:.8,envMapIntensity:.45}));face.position.z=PT;
+ panel.add(new T3.Mesh(new T3.ExtrudeGeometry(s,{depth:PT-.06,bevelEnabled:false,curveSegments:40}),[new T3.MeshStandardMaterial({color:0xb98a55,roughness:.85,envMapIntensity:.4}),side]),face);
+ const nm=S([.8,.8,.82],metal);for(const [x,y,r] of D.nuts){const n=new T3.Mesh(new T3.LatheGeometry([[r+.02,0],[r+1,0],[r+1,1.35],[r+.7,1.6],[r+.02,1.6]].map(p=>new T3.Vector2(...p)),48).rotateX(Math.PI/2),nm);n.position.set(x,y,PT);nuts.add(n)}
+ add(panel,[0,0,45],[.72,.86]);add(nuts,[0,0,70],[.87,1])}
+// views: a direction, and for close-ups a zoom and a point on the module
+let cur=0,asm=1,raf=0,t0=0;const vb=D.views.map((v,i)=>{const b=document.createElement('button');b.textContent=v.name;b.onclick=()=>setView(i);$('views').append(b);return b});
+function setView(i){cur=i;const v=D.views[i],f=new T3.Vector3(...v.from).normalize(),h=Math.tan(cam.fov*Math.PI/360),w=PW/2*Math.abs(f.z)+14*Math.abs(f.x)+6,d=Math.max((PH/2+6)/h,w/(h*cam.aspect))*(v.zoom||1),c=v.at?new T3.Vector3(...v.at).add(root.position):new T3.Vector3();
+ cam.position.copy(f).multiplyScalar(d).add(c);ctl.target.copy(c);ctl.update();vb.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));draw()}
+const tog=(b,o)=>$(b).onclick=()=>{o.visible=!o.visible;$(b).setAttribute('aria-pressed',o.visible);draw()};tog('tPanel',panel);tog('tNuts',nuts);if(!D.nuts.length)$('tNuts').hidden=true;
+const ease=t=>t<.5?4*t*t*t:1-(2-2*t)**3/2;
+function apply(){for(const [o,v,s,e,z] of EX){const p=1-ease(Math.min(1,Math.max(0,(asm-s)/(e-s))));o.position.set(z.x+v[0]*p,z.y+v[1]*p,z.z+v[2]*p)}draw()}
+const stop=()=>{cancelAnimationFrame(raf);raf=0;$('play').setAttribute('aria-pressed','false');$('play').textContent='Play assembly'};
+$('asm').oninput=e=>{if(raf)stop();asm=e.target.value/1000;apply()};
+function tick(t){t0=t0||t;const u=(t-t0)/1000;asm=Math.min(1,Math.max(0,(u-.6)/9));$('asm').value=asm*1000;apply();u<9.7?raf=requestAnimationFrame(tick):stop()}
+$('play').onclick=()=>{if(raf)return stop();panel.visible=nuts.visible=true;$('tPanel').setAttribute('aria-pressed','true');$('tNuts').setAttribute('aria-pressed','true');setView(D.views[cur].zoom?0:cur);cam.position.multiplyScalar(1.35);if(matchMedia('(prefers-reduced-motion:reduce)').matches){asm=1;$('asm').value=1000;return apply()}t0=0;$('play').setAttribute('aria-pressed','true');$('play').textContent='Stop';raf=requestAnimationFrame(tick)};
+// tap a part to see which one it is
+let dn=null;const ray=new T3.Raycaster();renderer.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const r=stage.getBoundingClientRect();ray.setFromCamera(new T3.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
+ const h=ray.intersectObjects(root.children.filter(o=>o.visible),true)[0];let o=h&&h.object;while(o&&!o.userData.tag)o=o.parent;$('tag').textContent=o?o.userData.tag:''});
+let queued=false,first=true;function draw(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(ctl.update())draw();renderer.render(scene,cam)})}
+ctl.addEventListener('change',draw);
+$('cr').textContent='';(D.credits||[]).forEach((c,i)=>{if(i)$('cr').append(' · ');const ok=/^https:\/\//.test(c.link||''),a=document.createElement(ok?'a':'span');a.textContent=c.text;if(ok){a.href=c.link;a.target='_blank';a.rel='noopener'}$('cr').append(a)});
+$('bar').hidden=false;$('load').hidden=true;
+new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(first){first=false;setView(0)}draw()}).observe(stage);apply();
+}
+// where the model comes from: inside this page, from a repo, from a link, or a file on this device
+const say=(t,p)=>{$('msg').textContent=t;$('pick').hidden=$('file').hidden=!p},ask="Open a module's 3d.json file to see it in 3D, or drop it here.";
+const go=D=>{try{show(D)}catch(e){say('The 3D view could not start here: '+e.message+'.',true)}};
+const read=f=>f&&f.text().then(t=>go(JSON.parse(t))).catch(()=>say('That file is not a model file.',true));
+$('file').onchange=e=>read(e.target.files[0]);addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(!$('load').hidden)read(e.dataTransfer.files[0])});
+{const q=new URLSearchParams(location.search),m=q.get('module'),inside=$('model').textContent.trim(),url=m&&/^[\w.-]+$/.test(m)?`https://raw.githubusercontent.com/${OWNER}/${m}/HEAD/${FILE}`:/^https:\/\//.test(q.get('model')||'')?q.get('model'):'';
+ if(inside)go(JSON.parse(inside));
+ else if(url)fetch(url).then(r=>{if(!r.ok)throw 0;return r.json()}).then(go,()=>say(`${m||'This model'} can't be loaded from here. Is its repo private? Then download hardware/3d.json from it and open that file.`,true));
+ else say(ask,true)}
+</script></body></html>
