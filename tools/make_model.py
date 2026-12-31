@@ -70,7 +70,7 @@ for f in fps:
     o=B2W@np.array([x,y,-T if fl else 0.])+SH;side=back if fl else front
     if sh(f):
         s=.42+.15*big.index(f)/len(big);ex=side*30
-        if info[k]['nut']:c=B2W@(np.array([x,y,0])+R@np.array([*info[k]['nut'][:2],0]))+SH;D['nuts'].append([*r3(c[:2]),info[k]['nut'][2]])
+        if info[k]['nut']:c=B2W@(np.array([x,y,0])+R@np.array([*info[k]['nut'][:2],0]))+SH;D['nuts'].append([*r3(c[:2]),*info[k]['nut'][2:]])
     elif f in small:s=.02+.22*small.index(f)/len(small);ex=side*32
     else:s=.3;ex=side*46
     D['parts'].append({'r':f.GetReference(),'v':f.GetValue(),'m':k,'R':r3((B2W@R).flatten()),'o':r3(o),'ex':r3(ex),'s':[round(s,3),round(s+.1,3)]})
