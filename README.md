@@ -45,8 +45,9 @@ again after a change to either one.
 
 ## Shared parts
 
-`parts/` has the Thonkiconn and the RK09K pot, which KiCad's library doesn't. `make_model.py` uses them for every board
-that has those footprints. Add another one with `tools/step_to_part.py` and a line in `SHARED` in `make_model.py`.
+`parts/` has the Thonkiconn and the RK09K and RK097N pots, which KiCad's library doesn't. `make_model.py` uses the Thonkiconn
+and the RK09K for every board that has those footprints. The RK097N fits the RK09K footprint; a module with that pot says so
+in its `module.json`: `"use": { "RK09K": "rk097n" }`. Add another one with `tools/step_to_part.py` and a line in `SHARED` in `make_model.py`.
 
 ## Limits
 

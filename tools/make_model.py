@@ -33,6 +33,7 @@ def wrl(fn):
             else:q.append(t)
     return {c:np.array(t) for c,t in out.items()}
 SHARED={'PJ398SM':'pj398sm','RK09K':'rk09k'}                                  # footprints that get a model from the parts folder instead of KiCad's
+SHARED.update(cf.get('use',{}))                                              # a module can pick another part for a footprint, like {"RK09K": "rk097n"}
 def shared(k):
     p=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','parts',k+'.json')));return {tuple(m['color']):np.array(m['tri']).reshape(-1,3,3) for m in p['mesh']},p
 def pack(tri):

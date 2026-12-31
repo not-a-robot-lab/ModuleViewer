@@ -4,8 +4,9 @@
 |---|---|---|---|
 | `pj398sm.json` | Thonkiconn jack, WQP-PJ398SM | [Elektrofon](https://github.com/elektrofon/eda-3d-models), Copyright (c) 2021 | MIT, `pj398sm.LICENSE.txt` |
 | `rk09k.json` | Alps RK09K pot | [dhaillant](https://github.com/dhaillant/kicad-3dmodels) | GPL-3.0, `rk09k.LICENSE.txt` |
+| `rk097n.json` | RK097N pot, 15 mm shaft, 5 mm thread | drawn here from the Alps datasheet sizes (`rk097n.py`) | MIT, like this repo |
 
-Changed: both were turned into meshes with `tools/step_to_part.py`, with pin 1 of the KiCad footprint at the origin. The
+Changed: the jack and the RK09K were turned into meshes with `tools/step_to_part.py`, with pin 1 of the KiCad footprint at the origin. The
 jack got a dark lining in its bore (`darken_bore.py`).
 
-Keep this file and the licenses with the parts when you share them. The MIT license of this repo does not cover them.
+Keep this file and the licenses with the parts when you share them. The MIT license of this repo does not cover the first two.
