@@ -1,9 +1,9 @@
-# Draws the RK097N pot from the sizes in the Alps RK097 datasheet and writes rk097n.json.
+# Draws the RK097N pot and writes rk097n.json: sizes from the Alps RK097 datasheet, looks like the common turquoise one.
 #   python3 rk097n.py          (15 mm shaft, 5 mm thread; for another one change L and LB: 20 and 7, or 25 and 10)
 import json,math
 L,LB=15,5                                                                    # shaft and thread, both measured from the top of the body
 H=7.05;SX,SY=7.5,-2.5                                                        # height of the body; the shaft, seen from pin 1 of the footprint
-steel,base,brass,shaft,pin=(.72,.73,.75,1),(.1,.095,.09,0),(.8,.8,.81,1),(.84,.84,.85,1),(.8,.8,.78,1);G={}
+steel,base,dark,brass,shaft,pin=(.74,.74,.75,1),(.04,.56,.55,0),(.12,.12,.12,0),(.8,.8,.81,1),(.84,.84,.85,1),(.8,.8,.78,1);G={}
 def tri(c,*p):G.setdefault(c,[]).extend(v for q in p for v in q)
 def quad(c,a,b,d,e):tri(c,a,b,d);tri(c,a,d,e)
 def box(c,x0,x1,y0,y1,z0,z1):
@@ -15,12 +15,13 @@ def turn(c,prof,n=36,tooth=0):
     for (a,z0),(b,z1) in zip(prof,prof[1:]):
         for i in range(n):quad(c,P(a,z0,i),P(a,z0,i+1),P(b,z1,i+1),P(b,z1,i))
 x0,x1,y0,y1=SX-6.5,SX+4.85,SY-4.75,SY+4.75
-box(base,x0,x1,y0+.3,y1-.3,.3,2.6);box(steel,x0+.6,x1,y0,y1,2.6,H)
-for s in(-1,1):box(steel,6.2,8.6,min(SY+s*4.45,SY+s*4.75),max(SY+s*4.45,SY+s*4.75),.3,2.6);box(steel,6.1,7.9,SY+s*4.4-.25,SY+s*4.4+.25,-3.3,.4)
-for y in(0,-2.5,-5):box(pin,-.2,x0,y-.45,y+.45,1.2,1.6);box(pin,-.2,.2,y-.45,y+.45,-3.3,1.6)
+box(base,x0+.15,x1-.15,y0+.15,y1-.15,.4,H-2.6);box(steel,x0,x1,y0,y1,H-2.6,H-.9);box(steel,x0+.35,x1-.35,y0+.35,y1-.35,H-.9,H)
+turn(steel,[(4.3,H),(4.3,H+.2),(3.4,H+.2)])
+for s in(-1,1):box(steel,5.9,8.1,min(SY+s*4.6,SY+s*4.95),max(SY+s*4.6,SY+s*4.95),1,H-2);box(steel,6.4,7.6,SY+s*4.6-.2,SY+s*4.6+.2,-3.3,1)
+for y in(0,-2.5,-5):box(pin,x0-.35,x0+.15,y-.75,y+.75,1,3.4);box(pin,-.2,x0,y-.5,y+.5,.8,1.2);box(pin,-.2,.2,y-.4,y+.4,-3.3,1.2)
 p=[(3.05,H)];z=H
 while z<H+LB-.9:p+=[(3.5,z+.1),(3.5,z+.3),(3.2,z+.55),(3.5,z+.75)];z+=.75       # M7 x 0.75
 p=[(3.5,H)]+p[1:]+[(3.5,H+LB-.3),(3.2,H+LB),(3.05,H+LB)];turn(brass,p)
-K=H+L-7;turn(shaft,[(3,H+LB-1),(3,K)]);turn(shaft,[(0,K),(3,K),(3,H+L-.5),(2.6,H+L),(0,H+L)],36,.28);box(base,SX-2.85,SX+2.85,SY-.4,SY+.4,H+L-.6,H+L+.015)
+K=H+LB+.9;turn(shaft,[(2.7,H+LB-1),(2.7,K)]);turn(shaft,[(0,K),(3,K),(3,H+L-.5),(2.6,H+L),(0,H+L)],36,.35);box(dark,SX-2.8,SX+2.8,SY-.35,SY+.35,H+L-.6,H+L+.015)
 json.dump({'by':['Pot: RK097N, drawn from the datasheet sizes','MIT','https://github.com/not-a-robot-lab/ModuleViewer'],'nut':None,'mesh':[{'color':list(c),'tri':[round(v,3) for v in t]} for c,t in G.items()]},open('rk097n.json','w'),separators=(',',':'))
 print({c:len(t)//9 for c,t in G.items()},'top',max(max(t[2::3]) for t in G.values()))
