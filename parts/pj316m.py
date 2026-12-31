@@ -13,7 +13,7 @@ def turn(c,prof,n=36):
 box(black,.2,12.7,-3.5,3.5,0,8.2);box(metal,0,.2,-3.5,3.5,.8,8.2)
 p=[(0,3)];x=0
 while x>-3.5:p+=[(x-.1,3),(x-.25,2.75),(x-.4,3)];x-=.5
-turn(metal,p+[(-3.8,3),(-4,2.8),(-4,1.8),(-3.4,1.8)]);turn(dark,[(-3.9,1.79),(0,1.79),(0,0)])
+turn(metal,p+[(-3.8,3),(-4,2.8),(-4,1.8),(-3.4,1.8)]);turn(dark,[(-3.9,1.79),(-.4,1.79),(-.4,0)])                # the bottom stays clear of the plate, or the two flicker
 box(metal,0,.3,-1,1,0,.8);box(metal,0,1.65,-1,1,-.15,0)
 for x in(1.5,7,11.5):box(metal,x-.15,x+.15,-1,1,-3.6,.1)
 json.dump({'by':['Jack: PJ-316M, drawn from its main sizes','MIT','https://github.com/not-a-robot-lab/ModuleViewer'],'nut':{'at':[0,0,Z],'r':3},'mesh':[{'color':list(c),'tri':[round(v,3) for v in t]} for c,t in G.items()]},open('pj316m.json','w'),separators=(',',':'));print({c:len(t)//9 for c,t in G.items()})
