@@ -32,7 +32,7 @@ def wrl(fn):
                 q=[]
             else:q.append(t)
     return {c:np.array(t) for c,t in out.items()}
-SHARED={'PJ398SM':'pj398sm','RK09K':'rk09k'}                                  # footprints that get a model from the parts folder instead of KiCad's
+SHARED={'PJ398SM':'pj398sm','PJ-316M':'pj316m','RK09K':'rk09k'}                                  # footprints that get a model from the parts folder instead of KiCad's
 SHARED.update(cf.get('use',{}))                                              # a module can pick another part for a footprint, like {"RK09K": "rk097n"}
 def shared(k):
     p=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','parts',k+'.json')));return {tuple(m['color']):np.array(m['tri']).reshape(-1,3,3) for m in p['mesh']},p
@@ -52,14 +52,18 @@ r3=lambda v:[round(float(x),4) for x in v]
 D={'format':1,'name':cf['name'],'about':cf.get('about',''),'credits':[],'m':{},'parts':[],'leds':[],'nuts':[]}
 out=lambda v:B2W@np.array(v,float)                                           # a direction on the board, seen from the module
 front,back=out([0,0,1]),out([0,0,-1]);info={}
-name=lambda f:str(f.GetFPID().GetLibItemName());led=lambda f:name(f).startswith('LED_D3.0mm');sh=lambda f:next((v for k,v in SHARED.items() if k in name(f)),None)
+name=lambda f:str(f.GetFPID().GetLibItemName());led=lambda f:name(f).startswith(('LED_D3.0mm','LED_3mm_edge'));sh=lambda f:next((v for k,v in SHARED.items() if k in name(f)),None)
 fps=sorted([f for f in b.GetFootprints() if f.Models().size() or led(f) or sh(f)],key=lambda f:(f.GetPosition().y,f.GetPosition().x))
 big=[f for f in fps if sh(f)];small=[f for f in fps if not(led(f) or sh(f) or 'Header' in name(f))]
 for f in fps:
     x,y=mm(f.GetPosition().x)-OX,-(mm(f.GetPosition().y)-OY);fl=f.IsFlipped()
     if led(f):
-        q=[(mm(p.GetPosition().x)-OX,-(mm(p.GetPosition().y)-OY)) for p in f.Pads()];cx,cy=np.mean(q,0);i=len(D['leds']);o=B2W@np.array([cx,cy,0])+SH;o[2]=0
-        D['leds'].append({'r':f.GetReference(),'o':r3(o),'legs':[r3((B2W@np.array([a-cx,c-cy,0]))[:2]) for a,c in q],'len':round(-(SH[2]-T-1),2),'ex':r3(front*34),'s':[.6+.012*i,.7+.012*i]});continue
+        q=[(mm(p.GetPosition().x)-OX,-(mm(p.GetPosition().y)-OY)) for p in f.Pads()];cx,cy=np.mean(q,0);i=len(D['leds']);s=[.6+.012*i,.7+.012*i]
+        if 'edge' in name(f):                                                # it lies in a notch in the edge of the board, with its short legs flat on pads
+            o=B2W@np.array([x,y,-T if fl else 0.])+SH;w=back if fl else front;c=o+w*.4;c[2]=0;p=[B2W@np.array([a,e,-T if fl else 0.])+SH for a,e in q]
+            D['leds'].append({'r':f.GetReference(),'o':r3(c),'legs':[r3((a-o)[:2]) for a in p],'len':6.3,'ex':r3(w*30),'s':s,'solder':[r3(a-c) for a in p],'n':r3(w)});continue
+        o=B2W@np.array([cx,cy,0])+SH;o[2]=0
+        D['leds'].append({'r':f.GetReference(),'o':r3(o),'legs':[r3((B2W@np.array([a-cx,c-cy,0]))[:2]) for a,c in q],'len':round(-(SH[2]-T-1),2),'ex':r3(front*34),'s':s});continue
     k=sh(f) or os.path.basename(f.Models()[0].m_Filename)[:-4]
     if k not in D['m']:
         if sh(f):g,info[k]=shared(k)
@@ -70,7 +74,7 @@ for f in fps:
     o=B2W@np.array([x,y,-T if fl else 0.])+SH;side=back if fl else front
     if sh(f):
         s=.42+.15*big.index(f)/len(big);ex=side*30
-        if info[k]['nut']:c=B2W@(np.array([x,y,0])+R@np.array([*info[k]['nut'][:2],0]))+SH;D['nuts'].append([*r3(c[:2]),*info[k]['nut'][2:]])
+        if info[k]['nut']:n=info[k]['nut'];c=B2W@(np.array([x,y,-T if fl else 0.])+R@np.array(n['at'],float))+SH;D['nuts'].append([*r3(c[:2]),n['r'],'hex' if n.get('hex') else ''])
     elif f in small:s=.02+.22*small.index(f)/len(small);ex=side*32
     else:s=.3;ex=side*46
     D['parts'].append({'r':f.GetReference(),'v':f.GetValue(),'m':k,'R':r3((B2W@R).flatten()),'o':r3(o),'ex':r3(ex),'s':[round(s,3),round(s+.1,3)]})
@@ -90,7 +94,7 @@ for side in 'FB':
 D['board']=B
 # the panel, from the laser file: red outline and circles are cut, black paths are engraved
 s=open(at(cf['panel'])).read();w,h=map(float,re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"',s).groups())
-cut=[[float(v) for v in c] for c in re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"',s)]+[[round(float(x)+float(r),3),float(y),float(r)] for x,y,r in re.findall(r'"M([\d.]+) ([\d.]+)a([\d.]+) [\d.]+ 0 1 0 ',s)]
+cut=[[float(v) for v in c] for c in re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"',s)]+[[round(float(x)+float(r),3),float(y),float(r)] for x,y,r in re.findall(r'"M([\d.]+) ([\d.]+)a([\d.]+) [\d.]+ 0 1 0 ',s)]+[[round((float(a)+float(e))/2,3),float(y),float(r)] for a,y,r,e in re.findall(r'M([\d.]+) ([\d.]+)A([\d.]+) [\d.]+ 0 1 0 ([\d.]+)',s)]
 eng=[]
 for g,body in re.findall(r'<g([^>]*)>(.*?)</g>',s,re.S):
     if re.search(r'stroke="#(f00|ff0000)"',g):continue

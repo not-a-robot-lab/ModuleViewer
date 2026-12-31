@@ -31,7 +31,8 @@ Drag to turn, tap a part to see its number and value, hide the panel or the nuts
    ```
 
    `shift` is where the top left corner of the board's front sits, in mm: to the right, up (so down is minus) and forward
-   from the top left corner of the panel's back. 10 mm is the height of a Thonkiconn.
+   from the top left corner of the panel's back. 10 mm is the height of a Thonkiconn. For a board that stands upright behind
+   the panel, with its front to the right, add `"turn": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]`.
 2. Make the model. This needs KiCad 7 (with its Python and `kicad-cli`), numpy, Pillow and `rsvg-convert`:
 
    ```
@@ -45,14 +46,14 @@ again after a change to either one.
 
 ## Shared parts
 
-`parts/` has the Thonkiconn and the RK09K and RK097N pots, which KiCad's library doesn't. `make_model.py` uses the Thonkiconn
-and the RK09K for every board that has those footprints. The RK097N fits the RK09K footprint; a module with that pot says so
+`parts/` has the Thonkiconn, the threaded PJ-316M jack, and the RK09K and RK097N pots, which KiCad's library doesn't.
+`make_model.py` uses the jacks and the RK09K for every board that has those footprints. The RK097N fits the RK09K footprint; a module with that pot says so
 in its `module.json`: `"use": { "RK09K": "rk097n" }`. Add another one with `tools/step_to_part.py` and a line in `SHARED` in `make_model.py`.
 
 ## Limits
 
-- Boards that lie behind the panel work. An upright board, like the one of 4040, needs `"turn"` in `place` and hasn't been tried.
-- LEDs are always red, 3 mm, and drawn as if they sit in the panel.
+- LEDs are always red and 3 mm. They sit in the panel, or lie in a notch in the edge of an upright board (footprint
+  `LED_3mm_edge`, as in 4040).
 
 ## License
 

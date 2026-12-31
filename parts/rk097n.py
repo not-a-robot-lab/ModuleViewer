@@ -24,5 +24,5 @@ p=[(3.05,H)];z=H
 while z<H+LB-.9:p+=[(3.5,z+.1),(3.5,z+.3),(3.2,z+.55),(3.5,z+.75)];z+=.75       # M7 x 0.75
 p=[(3.5,H)]+p[1:]+[(3.5,H+LB-.3),(3.2,H+LB),(3.05,H+LB)];turn(brass,p)
 K=H+LB+.9;turn(shaft,[(2.7,H+LB-1),(2.7,K)]);turn(shaft,[(0,K),(3,K),(3,H+L-.5),(2.6,H+L),(0,H+L)],36,.35);box(dark,SX-2.8,SX+2.8,SY-.35,SY+.35,H+L-.6,H+L+.015)
-json.dump({'by':['Pot: RK097N, drawn from the datasheet sizes','MIT','https://github.com/not-a-robot-lab/ModuleViewer'],'nut':[SX,SY,3.5,'hex'],'mesh':[{'color':list(c),'tri':[round(v,3) for v in t]} for c,t in G.items()]},open('rk097n.json','w'),separators=(',',':'))
+json.dump({'by':['Pot: RK097N, drawn from the datasheet sizes','MIT','https://github.com/not-a-robot-lab/ModuleViewer'],'nut':{'at':[SX,SY,H],'r':3.5,'hex':True},'mesh':[{'color':list(c),'tri':[round(v,3) for v in t]} for c,t in G.items()]},open('rk097n.json','w'),separators=(',',':'))
 print({c:len(t)//9 for c,t in G.items()},'top',max(max(t[2::3]) for t in G.values()))
