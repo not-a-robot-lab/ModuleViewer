@@ -1,4 +1,4 @@
-# Module viewer
+# ModuleViewer
 
 One 3D viewer for all the Eurorack modules. A module repo holds only its own model, `hardware/3d.json`; the page that
 shows it is here.
@@ -7,7 +7,7 @@ shows it is here.
 
 - **Any repo, also a private one:** download `hardware/3d.json` from the module's repo, open `index.html` from this repo
   and pick that file (or drop it on the page).
-- **Public module, with GitHub Pages on for this repo:** `https://not-a-robot-lab.github.io/module-viewer/?module=Sch`
+- **Public module, with GitHub Pages on for this repo:** `https://not-a-robot-lab.github.io/ModuleViewer/?module=Sch`
   opens the model straight from the module's repo. `?model=https://...` opens any other link.
 
 Drag to turn, tap a part to see its number and value, hide the panel or the nuts, and play the assembly.
