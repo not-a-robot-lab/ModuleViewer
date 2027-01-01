@@ -48,8 +48,9 @@ again after a change to either one.
 
 `parts/` has the Thonkiconn, the threaded PJ-316M jack, and the RK09K and RK097N pots, which KiCad's library doesn't.
 `make_model.py` uses the jacks and the RK09K for every board that has those footprints. The RK097N fits the RK09K footprint; a module with that pot says so
-in its `module.json`: `"use": { "RK09K": "rk097n" }`. The viewer puts a wooden knob on
-every RK097N: a 12 mm fluted peg, 16 mm high, with a 6 mm hole for the T18 shaft. Its size is `KNOB` in `index.html`. Add another one with `tools/step_to_part.py` and a line in `SHARED` in `make_model.py`.
+in its `module.json`: `"use": { "RK09K": "rk097n" }`. The viewer puts a fluted wooden
+knob on every RK097N, 16 mm high, with a 6 mm hole for the T18 shaft. It is 12 mm wide; for the 15 mm one, name the pots
+in `module.json`: `"knobs": { "RV1": 15 }`. The sizes are in `SIZES` in `index.html`. Add another one with `tools/step_to_part.py` and a line in `SHARED` in `make_model.py`.
 
 ## Limits
 

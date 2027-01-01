@@ -76,13 +76,13 @@ const panel=new T3.Group(),nuts=new T3.Group();
  const jackNut=r=>{const a=[],H=1.8,c=3.9,N=96,P=([q,z],k)=>[q*Math.cos(k),q*Math.sin(k),z],ring=k=>{const u=Math.PI/3,R=4/Math.cos(((k%u)+u)%u-u/2),z=H-(R-c)*.6;return[[r-.06,H],[c,H],[R,z],[R,H-z],[c,0],[r-.06,0],[r-.06,H]]};for(let i=0;i<N;i++){const k=i*2*Math.PI/N,l=(i+1)*2*Math.PI/N,A=ring(k),B=ring(l);for(let j=0;j<6;j++){const p=P(A[j],k),q=P(A[j+1],k),s=P(B[j+1],l),t=P(B[j],l);a.push(...p,...q,...s,...p,...s,...t)}}const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(a,3));g.computeVertexNormals();return g};
  for(const [x,y,r,kind] of D.nuts){const w=new T3.Group(),ring=(o,z,h,n)=>{const q=new T3.Shape();for(let i=0;i<=n;i++)q[i?'lineTo':'moveTo'](o*Math.cos(i*2*Math.PI/n),o*Math.sin(i*2*Math.PI/n));const l=new T3.Path();l.absarc(0,0,r-.06,0,Math.PI*2,true);q.holes.push(l);const m=new T3.Mesh(new T3.ExtrudeGeometry(q,{depth:h,bevelEnabled:false,curveSegments:24}),nm);m.position.z=z;w.add(m)};if(kind==='hex'){ring(r+2.3,0,.5,48);ring(5/Math.cos(Math.PI/6),.5,2,6)}else w.add(new T3.Mesh(jackNut(r),nm));w.position.set(x,y,PT);nuts.add(w)}
  add(panel,[0,0,45],[.72,.86])}
-// knobs on the RK097N pots (6 mm T18 shaft): a 12 mm fluted wooden peg, 16 mm high, with 22 ridges and a 6 mm hole.
-// It sits just above the nut
-const knobs=new T3.Group(),KNOB={r:6,h:16,hole:3,deep:10.5,ridges:22,groove:.55},turned=D.parts.filter(p=>p.m==='rk097n');
-if(turned.length){const {r,h,hole,deep,ridges,groove}=KNOB;let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
+// knobs on the RK097N pots (6 mm T18 shaft): fluted wooden pegs, 16 mm high, with a 6 mm hole. They sit just above the nut.
+// A pot gets the 12 mm one, unless the model names another: "knobs":{"RV1":15}
+const knobs=new T3.Group(),KNOB={h:16,hole:3,deep:10.5},SIZES={12:{ridges:22,groove:.55,side:'#bd9a6c',top:'#b4966b'},15:{ridges:26,groove:.6,side:'#c39c77',top:'#bd9a78'}},turned=D.parts.filter(p=>p.m==='rk097n');
+if(turned.length){const made={},make=size=>{const {h,hole,deep}=KNOB,{ridges,groove,side:tone,top:sawn}=SIZES[size],r=size/2;let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
   tex=(w,f)=>{const c=document.createElement('canvas');c.width=c.height=w;f(c.getContext('2d'),w);const t=new T3.CanvasTexture(c);t.encoding=T3.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return new T3.MeshStandardMaterial({map:t,roughness:.85,envMapIntensity:.35,side:T3.DoubleSide})},
-  long=tex(512,(x,w)=>{x.fillStyle='#bd9a6c';x.fillRect(0,0,w,w);for(let i=0;i<170;i++){const a=rnd()*w,b=1+rnd()*5;x.globalAlpha=.05+rnd()*.14;x.fillStyle=rnd()<.55?'#80603a':'#ead2a8';for(const q of[a,a-w])x.fillRect(q,0,b,w)}for(let i=0;i<300;i++){x.globalAlpha=.25;x.fillStyle='#75532f';x.fillRect(rnd()*w,rnd()*w,1.2,8+rnd()*22)}}),
-  end=tex(512,(x,w)=>{x.fillStyle='#b4966b';x.fillRect(0,0,w,w);for(let i=0;i<9000;i++){x.globalAlpha=.12+rnd()*.25;x.fillStyle=rnd()<.5?'#7f6138':'#e6cfa4';const d=1+rnd()*3;x.fillRect(rnd()*w,rnd()*w,d,d)}
+  long=tex(512,(x,w)=>{x.fillStyle=tone;x.fillRect(0,0,w,w);for(let i=0;i<170;i++){const a=rnd()*w,b=1+rnd()*5;x.globalAlpha=.05+rnd()*.14;x.fillStyle=rnd()<.55?'#80603a':'#ead2a8';for(const q of[a,a-w])x.fillRect(q,0,b,w)}for(let i=0;i<300;i++){x.globalAlpha=.25;x.fillStyle='#75532f';x.fillRect(rnd()*w,rnd()*w,1.2,8+rnd()*22)}}),
+  end=tex(512,(x,w)=>{x.fillStyle=sawn;x.fillRect(0,0,w,w);for(let i=0;i<9000;i++){x.globalAlpha=.12+rnd()*.25;x.fillStyle=rnd()<.5?'#7f6138':'#e6cfa4';const d=1+rnd()*3;x.fillRect(rnd()*w,rnd()*w,d,d)}
    for(let i=0;i<6;i++){const a=w*(.1+i*.155+rnd()*.05);for(let k=0;k<9;k++){x.globalAlpha=.1;x.strokeStyle='#5e4020';x.lineWidth=2+k*1.6;x.beginPath();x.moveTo(a+k*.8,0);x.quadraticCurveTo(a+w*.035+k*.8,w*.5,a-w*.02+k*.8,w);x.stroke()}}
    for(let i=0;i<9;i++){const a=w*(i+.3+rnd()*.5)/9;x.globalAlpha=.3;x.strokeStyle='#8a6a42';x.lineWidth=1+rnd()*2;x.beginPath();x.moveTo(0,a);x.lineTo(w,a+w*.015);x.stroke()}}),
   // rounded ridges with a sharp groove between them, each ridge with its own points so that the grooves stay sharp
@@ -92,7 +92,8 @@ if(turned.length){const {r,h,hole,deep,ridges,groove}=KNOB;let sd=11;const rnd=(
  side.setAttribute('position',new T3.Float32BufferAttribute(P,3));side.setAttribute('normal',new T3.Float32BufferAttribute(N,3));side.setAttribute('uv',new T3.Float32BufferAttribute(U,2));side.setIndex(I);
  const cap=(hollow,z)=>{const q=new T3.Shape(outline);if(hollow){const l=new T3.Path();l.absarc(0,0,hole,0,Math.PI*2,true);q.holes.push(l)}const g=new T3.ShapeGeometry(q,24),v=g.attributes.position,t=g.attributes.uv;for(let i=0;i<v.count;i++)t.setXY(i,.5+v.getX(i)/2/r,.5+v.getY(i)/2/r);return g.translate(0,0,z)},
   top=cap(false,h),under=cap(true,0),bore=new T3.CylinderGeometry(hole,hole,deep,40,1,true).rotateX(Math.PI/2).translate(0,0,deep/2),roof=new T3.CircleGeometry(hole,40).translate(0,0,deep);
- turned.forEach((p,i)=>{const g=new T3.Group(),w=new T3.Group();w.add(new T3.Mesh(side,long),new T3.Mesh(top,end),new T3.Mesh(under,end),new T3.Mesh(bore,long),new T3.Mesh(roof,end));w.rotation.z=.25+i*1.3;g.add(w);rot(g,p.R);g.position.set(7.5,-2.5,15.2).applyQuaternion(g.quaternion).add(new T3.Vector3(...p.o));g.userData.tag='Wooden knob, 12 mm';knobs.add(g)});
+ return[[side,long],[top,end],[under,end],[bore,long],[roof,end]]};
+ turned.forEach((p,i)=>{const q=(D.knobs||{})[p.r],size=SIZES[q]?q:12,g=new T3.Group(),w=new T3.Group();for(const m of made[size]=made[size]||make(size))w.add(new T3.Mesh(...m));w.rotation.z=.25+i*1.3;g.add(w);rot(g,p.R);g.position.set(7.5,-2.5,15.2).applyQuaternion(g.quaternion).add(new T3.Vector3(...p.o));g.userData.tag=`Wooden knob, ${size} mm`;knobs.add(g)});
  add(knobs,[0,0,95],[.92,1])}
 add(nuts,[0,0,70],turned.length?[.84,.94]:[.87,1]);
 // views: a direction, and for close-ups a zoom and a point on the module
