@@ -33,6 +33,17 @@ Drag to turn, tap a part to see its number and value, hide the panel, nuts or kn
    `shift` is where the top left corner of the board's front sits, in mm: to the right, up (so down is minus) and forward
    from the top left corner of the panel's back. 10 mm is the height of a Thonkiconn. For a board that stands upright behind
    the panel, with its front to the right, add `"turn": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]`.
+   A module with several boards has a `boards` list instead of `board` and `place`. The same board can be in it more than
+   once. Parts that are on no board, like a ribbon between them, go in `extra`, as files made like the ones in `parts/`.
+   StereoMixer uses both:
+
+   ```json
+   "boards": [
+     { "name": "Channel 1", "board": "channel.kicad_pcb", "place": { "shift": [3.54, -16.5, -0.3] } },
+     { "name": "Main", "board": "main.kicad_pcb", "place": { "shift": [75, -16.5, -0.3] } }
+   ],
+   "extra": [{ "part": "plug.json", "name": "Ribbon plug", "at": [2.74, -80, -9.84] }]
+   ```
 2. Make the model. This needs KiCad 7 (with its Python and `kicad-cli`), numpy, Pillow and `rsvg-convert`:
 
    ```
@@ -52,10 +63,11 @@ again after a change to either one.
 
 ## Shared parts
 
-`parts/` has the Thonkiconn, the threaded PJ-316M jack, and the RK09K and RK097N pots, which KiCad's library doesn't.
-`make_model.py` uses the jacks and the RK09K for every board that has those footprints. The RK097N fits the RK09K footprint; a module with that pot says so
+`parts/` has the Thonkiconn, the threaded PJ-316M jack, and the RK09K, RK097N and lying double RK097 pots, and
+2x3 and 2x5 pin headers that sit on the edge of a board, which KiCad's library doesn't.
+`make_model.py` uses all of these except the RK097N for every board that has those footprints. The RK097N fits the RK09K footprint; a module with that pot says so
 in its `module.json`: `"use": { "RK09K": "rk097n" }`. The viewer puts a fluted wooden
-knob on every RK097N, 16 mm high, with a 6 mm hole for the T18 shaft. It is 12 mm wide; for the 15 mm one, name the pots
+knob on every RK097, 16 mm high, with a 6 mm hole for the T18 shaft. It is 12 mm wide; for the 15 mm one, name the pots
 in `module.json`: `"knobs": { "RV1": 15 }`. The sizes are in `SIZES` in `index.html`. Add another one with `tools/step_to_part.py` and a line in `SHARED` in `make_model.py`.
 
 ## Limits
