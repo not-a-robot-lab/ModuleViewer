@@ -24,7 +24,7 @@ button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1
 <header><h1 id="name">Module viewer</h1><p id="hint"></p></header>
 <div id="stage"><p id="tag" aria-live="polite"></p><div id="load"><p id="msg">Loading model…</p><input id="file" type="file" accept=".json,application/json" hidden><label id="pick" for="file" hidden>Open a 3d.json file</label></div></div>
 <div id="bar" hidden><span id="views"></span>
-<button id="tPanel" aria-pressed="true">Panel</button><button id="tNuts" aria-pressed="true">Nuts</button><button id="play" aria-pressed="false">Play assembly</button>
+<button id="tPanel" aria-pressed="true">Panel</button><button id="tNuts" aria-pressed="true">Nuts</button><button id="tKnobs" aria-pressed="true">Knobs</button><button id="play" aria-pressed="false">Play assembly</button>
 <label id="sl"><span>Exploded</span><input id="asm" type="range" min="0" max="1000" value="1000" aria-label="Assembly"><span>Built</span></label>
 <p id="cr"></p></div>
 <script id="model" type="application/json"></script>
@@ -75,18 +75,37 @@ const panel=new T3.Group(),nuts=new T3.Group();
  const nm=S([.8,.8,.82],metal);// 'hex' is the 10 mm nut of a pot with its washer, the others are the 8 mm hex nuts of the jacks, with bevelled corners
  const jackNut=r=>{const a=[],H=1.8,c=3.9,N=96,P=([q,z],k)=>[q*Math.cos(k),q*Math.sin(k),z],ring=k=>{const u=Math.PI/3,R=4/Math.cos(((k%u)+u)%u-u/2),z=H-(R-c)*.6;return[[r-.06,H],[c,H],[R,z],[R,H-z],[c,0],[r-.06,0],[r-.06,H]]};for(let i=0;i<N;i++){const k=i*2*Math.PI/N,l=(i+1)*2*Math.PI/N,A=ring(k),B=ring(l);for(let j=0;j<6;j++){const p=P(A[j],k),q=P(A[j+1],k),s=P(B[j+1],l),t=P(B[j],l);a.push(...p,...q,...s,...p,...s,...t)}}const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(a,3));g.computeVertexNormals();return g};
  for(const [x,y,r,kind] of D.nuts){const w=new T3.Group(),ring=(o,z,h,n)=>{const q=new T3.Shape();for(let i=0;i<=n;i++)q[i?'lineTo':'moveTo'](o*Math.cos(i*2*Math.PI/n),o*Math.sin(i*2*Math.PI/n));const l=new T3.Path();l.absarc(0,0,r-.06,0,Math.PI*2,true);q.holes.push(l);const m=new T3.Mesh(new T3.ExtrudeGeometry(q,{depth:h,bevelEnabled:false,curveSegments:24}),nm);m.position.z=z;w.add(m)};if(kind==='hex'){ring(r+2.3,0,.5,48);ring(5/Math.cos(Math.PI/6),.5,2,6)}else w.add(new T3.Mesh(jackNut(r),nm));w.position.set(x,y,PT);nuts.add(w)}
- add(panel,[0,0,45],[.72,.86]);add(nuts,[0,0,70],[.87,1])}
+ add(panel,[0,0,45],[.72,.86])}
+// knobs on the RK097N pots (6 mm T18 shaft): a 12 mm fluted wooden peg, 16 mm high, with 22 ridges and a 6 mm hole.
+// It sits just above the nut
+const knobs=new T3.Group(),KNOB={r:6,h:16,hole:3,deep:10.5,ridges:22,groove:.55},turned=D.parts.filter(p=>p.m==='rk097n');
+if(turned.length){const {r,h,hole,deep,ridges,groove}=KNOB;let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,
+  tex=(w,f)=>{const c=document.createElement('canvas');c.width=c.height=w;f(c.getContext('2d'),w);const t=new T3.CanvasTexture(c);t.encoding=T3.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return new T3.MeshStandardMaterial({map:t,roughness:.85,envMapIntensity:.35,side:T3.DoubleSide})},
+  long=tex(512,(x,w)=>{x.fillStyle='#bd9a6c';x.fillRect(0,0,w,w);for(let i=0;i<170;i++){const a=rnd()*w,b=1+rnd()*5;x.globalAlpha=.05+rnd()*.14;x.fillStyle=rnd()<.55?'#80603a':'#ead2a8';for(const q of[a,a-w])x.fillRect(q,0,b,w)}for(let i=0;i<300;i++){x.globalAlpha=.25;x.fillStyle='#75532f';x.fillRect(rnd()*w,rnd()*w,1.2,8+rnd()*22)}}),
+  end=tex(512,(x,w)=>{x.fillStyle='#b4966b';x.fillRect(0,0,w,w);for(let i=0;i<9000;i++){x.globalAlpha=.12+rnd()*.25;x.fillStyle=rnd()<.5?'#7f6138':'#e6cfa4';const d=1+rnd()*3;x.fillRect(rnd()*w,rnd()*w,d,d)}
+   for(let i=0;i<6;i++){const a=w*(.1+i*.155+rnd()*.05);for(let k=0;k<9;k++){x.globalAlpha=.1;x.strokeStyle='#5e4020';x.lineWidth=2+k*1.6;x.beginPath();x.moveTo(a+k*.8,0);x.quadraticCurveTo(a+w*.035+k*.8,w*.5,a-w*.02+k*.8,w);x.stroke()}}
+   for(let i=0;i<9;i++){const a=w*(i+.3+rnd()*.5)/9;x.globalAlpha=.3;x.strokeStyle='#8a6a42';x.lineWidth=1+rnd()*2;x.beginPath();x.moveTo(0,a);x.lineTo(w,a+w*.015);x.stroke()}}),
+  // rounded ridges with a sharp groove between them, each ridge with its own points so that the grooves stay sharp
+  S8=8,rim=(f,j)=>{const u=j/S8*2-1,a=(f+j/S8)*2*Math.PI/ridges,q=r-groove*u*u,d=-4*groove*u*ridges/(4*Math.PI)*2;return{a,x:q*Math.cos(a),y:q*Math.sin(a),n:new T3.Vector3(q*Math.cos(a)+d*Math.sin(a),q*Math.sin(a)-d*Math.cos(a),0).normalize()}},
+  side=new T3.BufferGeometry(),P=[],N=[],U=[],I=[],outline=[];
+ for(let f=0;f<ridges;f++)for(let j=0;j<=S8;j++){const q=rim(f,j),k=P.length/3;for(const z of[0,h]){P.push(q.x,q.y,z);N.push(q.n.x,q.n.y,0);U.push(q.a/2/Math.PI,z/h)}if(j<S8){I.push(k,k+2,k+3,k,k+3,k+1);outline.push(new T3.Vector2(q.x,q.y))}}
+ side.setAttribute('position',new T3.Float32BufferAttribute(P,3));side.setAttribute('normal',new T3.Float32BufferAttribute(N,3));side.setAttribute('uv',new T3.Float32BufferAttribute(U,2));side.setIndex(I);
+ const cap=(hollow,z)=>{const q=new T3.Shape(outline);if(hollow){const l=new T3.Path();l.absarc(0,0,hole,0,Math.PI*2,true);q.holes.push(l)}const g=new T3.ShapeGeometry(q,24),v=g.attributes.position,t=g.attributes.uv;for(let i=0;i<v.count;i++)t.setXY(i,.5+v.getX(i)/2/r,.5+v.getY(i)/2/r);return g.translate(0,0,z)},
+  top=cap(false,h),under=cap(true,0),bore=new T3.CylinderGeometry(hole,hole,deep,40,1,true).rotateX(Math.PI/2).translate(0,0,deep/2),roof=new T3.CircleGeometry(hole,40).translate(0,0,deep);
+ turned.forEach((p,i)=>{const g=new T3.Group(),w=new T3.Group();w.add(new T3.Mesh(side,long),new T3.Mesh(top,end),new T3.Mesh(under,end),new T3.Mesh(bore,long),new T3.Mesh(roof,end));w.rotation.z=.25+i*1.3;g.add(w);rot(g,p.R);g.position.set(7.5,-2.5,15.2).applyQuaternion(g.quaternion).add(new T3.Vector3(...p.o));g.userData.tag='Wooden knob, 12 mm';knobs.add(g)});
+ add(knobs,[0,0,95],[.92,1])}
+add(nuts,[0,0,70],turned.length?[.84,.94]:[.87,1]);
 // views: a direction, and for close-ups a zoom and a point on the module
 const bx=new T3.Box3().setFromObject(root),DZ=Math.max(-bx.min.z,bx.max.z);let cur=0,asm=1,raf=0,t0=0;const vb=D.views.map((v,i)=>{const b=document.createElement('button');b.textContent=v.name;b.onclick=()=>setView(i);$('views').append(b);return b});
 function setView(i){cur=i;const v=D.views[i],f=new T3.Vector3(...v.from).normalize(),h=Math.tan(cam.fov*Math.PI/360),w=PW/2*Math.abs(f.z)+DZ*Math.abs(f.x)+5,d=Math.max((PH/2+6)/h,w/(h*cam.aspect))*(v.zoom||1),c=v.at?new T3.Vector3(...v.at).add(root.position):new T3.Vector3();
  cam.position.copy(f).multiplyScalar(d).add(c);ctl.target.copy(c);ctl.update();vb.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));draw()}
-const tog=(b,o)=>$(b).onclick=()=>{o.visible=!o.visible;$(b).setAttribute('aria-pressed',o.visible);draw()};tog('tPanel',panel);tog('tNuts',nuts);if(!D.nuts.length)$('tNuts').hidden=true;
+const tog=(b,o)=>$(b).onclick=()=>{o.visible=!o.visible;$(b).setAttribute('aria-pressed',o.visible);draw()};tog('tPanel',panel);tog('tNuts',nuts);tog('tKnobs',knobs);$('tNuts').hidden=!D.nuts.length;$('tKnobs').hidden=!turned.length;
 const ease=t=>t<.5?4*t*t*t:1-(2-2*t)**3/2;
 function apply(){for(const [o,v,s,e,z] of EX){const p=1-ease(Math.min(1,Math.max(0,(asm-s)/(e-s))));o.position.set(z.x+v[0]*p,z.y+v[1]*p,z.z+v[2]*p)}for(const m of SOL)m.visible=asm>.995;draw()}
 const stop=()=>{cancelAnimationFrame(raf);raf=0;$('play').setAttribute('aria-pressed','false');$('play').textContent='Play assembly'};
 $('asm').oninput=e=>{if(raf)stop();asm=e.target.value/1000;apply()};
 function tick(t){t0=t0||t;const u=(t-t0)/1000;asm=Math.min(1,Math.max(0,(u-.6)/9));$('asm').value=asm*1000;apply();u<9.7?raf=requestAnimationFrame(tick):stop()}
-$('play').onclick=()=>{if(raf)return stop();panel.visible=nuts.visible=true;$('tPanel').setAttribute('aria-pressed','true');$('tNuts').setAttribute('aria-pressed','true');setView(D.views[cur].zoom?0:cur);cam.position.multiplyScalar(1.35);if(matchMedia('(prefers-reduced-motion:reduce)').matches){asm=1;$('asm').value=1000;return apply()}t0=0;$('play').setAttribute('aria-pressed','true');$('play').textContent='Stop';raf=requestAnimationFrame(tick)};
+$('play').onclick=()=>{if(raf)return stop();panel.visible=nuts.visible=knobs.visible=true;$('tKnobs').setAttribute('aria-pressed','true');$('tPanel').setAttribute('aria-pressed','true');$('tNuts').setAttribute('aria-pressed','true');setView(D.views[cur].zoom?0:cur);cam.position.multiplyScalar(1.35);if(matchMedia('(prefers-reduced-motion:reduce)').matches){asm=1;$('asm').value=1000;return apply()}t0=0;$('play').setAttribute('aria-pressed','true');$('play').textContent='Stop';raf=requestAnimationFrame(tick)};
 // tap a part to see which one it is
 let dn=null;const ray=new T3.Raycaster();renderer.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
 renderer.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const r=stage.getBoundingClientRect();ray.setFromCamera(new T3.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
