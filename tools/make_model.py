@@ -93,7 +93,10 @@ for side in 'FB':
     q=io.BytesIO();i.save(q,'JPEG',quality=82);B['img'+side]='data:image/jpeg;base64,'+base64.b64encode(q.getvalue()).decode()
 D['board']=B
 # the panel, from the laser file: red outline and circles are cut, black paths are engraved
-s=open(at(cf['panel'])).read();w,h=map(float,re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"',s).groups())
+s=open(at(cf['panel'])).read();x0,y0,w,h=map(float,re.search(r'viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"',s).groups());w+=2*x0;h+=2*y0      # a margin around the panel is fine
+# circles in a group called engrave are dots, not holes
+dots=lambda m:re.sub(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"[^>]*>',lambda c:'<path d="M%.3f,%sa%s,%s 0 1 0 %.3f,0a%s,%s 0 1 0 -%.3f,0Z"/>'%(float(c[1])-float(c[3]),c[2],c[3],c[3],2*float(c[3]),c[3],c[3],2*float(c[3])),m[0])
+s=re.sub(r'<g id="engrave">.*?</g>',dots,s,flags=re.S)
 cut=[[float(v) for v in c] for c in re.findall(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"',s)]+[[round(float(x)+float(r),3),float(y),float(r)] for x,y,r in re.findall(r'"M([\d.]+) ([\d.]+)a([\d.]+) [\d.]+ 0 1 0 ',s)]+[[round((float(a)+float(e))/2,3),float(y),float(r)] for a,y,r,e in re.findall(r'M([\d.]+) ([\d.]+)A([\d.]+) [\d.]+ 0 1 0 ([\d.]+)',s)]
 eng=[]
 for g,body in re.findall(r'<g([^>]*)>(.*?)</g>',s,re.S):
