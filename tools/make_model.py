@@ -105,6 +105,8 @@ for g,body in re.findall(r'<g([^>]*)>(.*?)</g>',s,re.S):
         w0=re.search(r'stroke-width="([\d.]+)"',t);d=re.search(r'\bd="([^"]+)"',t)[1];eng.append([d,float(w0[1])] if w0 else d)
 if not eng:eng=re.findall(r'<path[^>]*\bd="([^"]+)"',s)
 D['panel']={'size':[w,h],'t':cf.get('panel_thickness',2),'cut':cut,'eng':eng}
+# photos of wood for the panel, as tall as the panel: "woods": [{"name": "Birch", "photo": "birch.jpg"}]. Without them the viewer draws the grain
+if cf.get('woods'):D['panel']['woods']=[{'name':w['name'],'img':'data:image/jpeg;base64,'+base64.b64encode(open(at(w['photo']),'rb').read()).decode()} for w in cf['woods']]
 D['views']=cf['views']
 if cf.get('knobs'):D['knobs']=cf['knobs']                                         # {"RV1": 15}: this pot gets the 15 mm knob
 t=json.dumps(D,separators=(',',':'));open(sys.argv[2],'w').write(t);print(len(t)//1024,'kB',len(D['parts']),'parts',len(D['leds']),'LEDs',{k:sum(len(g[1])//24 for g in v) for k,v in D['m'].items()})

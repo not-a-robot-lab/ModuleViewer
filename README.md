@@ -39,6 +39,11 @@ Drag to turn, tap a part to see its number and value, hide the panel, nuts or kn
    python3 tools/make_model.py ../Sch/tools/3d/module.json ../Sch/hardware/3d.json /path/to/kicad/3dmodels
    ```
 
+The panel is drawn with a plain wood grain. For real wood, name one or more photos in `module.json`:
+`"woods": [{ "name": "Birch", "photo": "birch.jpg" }]`. The path is from `module.json`; the photo fills the whole panel
+without distortion, so crop it to about the shape of the panel. The photos go into `3d.json`, so keep them small (1400 pixels high is
+enough) and use your own. With more than one, a button in the viewer switches between them.
+
 The outline, holes, tracks and part places come from the board file; the holes and letters from the laser file. Run it
 again after a change to either one.
 
